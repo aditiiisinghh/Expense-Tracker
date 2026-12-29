@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Budgets | Expense Tracker{% endblock %}
+{% block content %}
+<section class="panel">
+    <div class="panel-header">
+        <div>
+            <p class="eyebrow">Budget controls</p>
+            <h2>Current month category limits</h2>
+        </div>
+    </div>
+    <form action="/budgets/set" method="post" class="filter-grid" style="margin-bottom: 24px; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.5fr) auto;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label>
+            Category
+            <input list="budget-cat-options" name="category" placeholder="Food, Bills, Travel..." required>
+        </label>
+        <label>
+            Monthly Limit (₹)
+            <input type="number" name="monthly_limit" step="100" min="1" placeholder="e.g. 15000" required>
+        </label>
+        <div class="filter-actions">
+            <button type="submit" class="primary-button">Set Budget</button>
+        </div>
+        <datalist id="budget-cat-options">
+            {% for cat in categories %}
+            <option value="{{ cat }}"></option>
+            {% endfor %}
+        </datalist>
+    </form>
+    <div class="budget-grid">
+        {% for budget in budget_rows %}
+        <article class="budget-detail-card">
+            <div class="budget-head">
+                <div>
+                    <p>{{ budget.category }} Budget</p>
+                    <strong>₹{{ budget.spent|inr }} <span>/ ₹{{ budget.limit|inr }}</span></strong>
+                </div>
+                <div style="text-align: right;">
+                    <b class="status-chip {{ budget.status|lower|replace(' ', '-') }}">{{ budget.status }}</b>
+                    <form action="/budgets/delete/{{ budget.category }}" method="post" onsubmit="return confirm('Remove budget for {{ budget.category }}?');" style="margin-top: 6px;">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <button type="submit" class="link-button danger" style="font-size: 11px;">Remove</button>
+                    </form>
+                </div>
+            </div>
+            <div class="progress-track large">
+                <span style="width: {{ budget.usage|round(1) }}%"></span>
+            </div>
+            <div class="budget-foot">
+                <span>{{ "%.0f"|format(budget.actual_usage) }}% used</span>
+                <span>₹{{ budget.remaining|inr }} remaining</span>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="page-grid split">
+    <article class="panel">
+        <div class="panel-header">
+            <div>
+                <p class="eyebrow">Monthly posture</p>
+                <h2>Usage summary</h2>
+            </div>
+        </div>
+        <div class="stack-list">
+            {% for budget in budget_rows %}
+            <div class="stack-row">
+                <div>
+                    <strong>{{ budget.category }}</strong>
+                    <span>{{ budget.status }}</span>
+                </div>
+                <div class="stack-bar"><span style="width: {{ budget.usage|round(1) }}%"></span></div>
+            </div>
+            {% endfor %}
+        </div>
+    </article>
+
+    <article class="panel">
+        <div class="panel-header">
+            <div>
+                <p class="eyebrow">How it works</p>
+                <h2>Budget logic</h2>
+            </div>
+        </div>
+        <div class="info-card-list">
+            <article class="info-card">
+                <strong>Safe</strong>
+                <p>Below 80% of the category limit for the current month.</p>
+            </article>
+            <article class="info-card">
+                <strong>Warning</strong>
+                <p>Between 80% and 100%, which is where the dashboard starts surfacing watchlist alerts.</p>
+            </article>
+            <article class="info-card">
+                <strong>Over Budget</strong>
+                <p>Above 100%, which helps the prototype keep the “future controls” visible without pretending they are automated.</p>
+            </article>
+        </div>
+    </article>
+</section>
+{% endblock %}

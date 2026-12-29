@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+{% block title %}Settings | Expense Tracker{% endblock %}
+{% block content %}
+<section class="page-grid split">
+    <article class="panel">
+        <div class="panel-header">
+            <div>
+                <p class="eyebrow">Profile</p>
+                <h2>Workspace owner</h2>
+            </div>
+        </div>
+        <div class="settings-card">
+            <div class="avatar large">{{ user_initial }}</div>
+            <div>
+                <strong>{{ user_name }}</strong>
+                <p>{{ user_email }}</p>
+            </div>
+        </div>
+    </article>
+
+    <article class="panel">
+        <div class="panel-header">
+            <div>
+                <p class="eyebrow">Theme</p>
+                <h2>Appearance</h2>
+            </div>
+        </div>
+        <div class="theme-toggle">
+            <button type="button" class="theme-option active" data-theme-value="light">Light</button>
+            <button type="button" class="theme-option" data-theme-value="dark">Dark</button>
+        </div>
+        <p class="support-copy">Theme selection persists in your browser so the prototype feels like a real product preference.</p>
+    </article>
+</section>
+
+<section class="page-grid split">
+    <article class="panel">
+        <div class="panel-header">
+            <div>
+                <p class="eyebrow">Preferences</p>
+                <h2>Defaults</h2>
+            </div>
+        </div>
+        <div class="settings-list">
+            <label class="toggle-row">
+                <span>Notifications</span>
+                <input type="checkbox" checked>
+            </label>
+            <label class="toggle-row">
+                <span>Security review reminders</span>
+                <input type="checkbox" checked>
+            </label>
+            <label class="toggle-row">
+                <span>Compact currency formatting</span>
+                <input type="checkbox">
+            </label>
+        </div>
+    </article>
+
+    <article class="panel">
+        <div class="panel-header">
+            <div>
+                <p class="eyebrow">Currency</p>
+                <h2>Reporting denomination</h2>
+            </div>
+        </div>
+        <div class="info-card-list">
+            <article class="info-card selected-card">
+                <strong>INR</strong>
+                <p>Primary display currency for balances, reports, and budget cards.</p>
+            </article>
+            <article class="info-card">
+                <strong>USD</strong>
+                <p>Visible as a future preference once multi-currency support is introduced.</p>
+            </article>
+        </div>
+    </article>
+</section>
+
+<section class="page-grid split">
+    <article class="panel">
+        <div class="panel-header">
+            <div>
+                <p class="eyebrow">Security</p>
+                <h2>Login credentials</h2>
+            </div>
+        </div>
+        <form action="/settings/credentials" method="post" class="settings-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <label>Current password
+                <input type="password" name="current_password" required autocomplete="current-password">
+            </label>
+            <label>New username (leave blank to keep <strong>{{ username }}</strong>)
+                <input type="text" name="new_username" autocomplete="username">
+            </label>
+            <label>New password (minimum 8 characters)
+                <input type="password" name="new_password" required minlength="8" autocomplete="new-password">
+            </label>
+            <label>Confirm new password
+                <input type="password" name="confirm_password" required minlength="8" autocomplete="new-password">
+            </label>
+            <div class="form-actions">
+                <button type="submit" class="primary-button">Update credentials</button>
+            </div>
+        </form>
+        <p class="support-copy">Changes are saved to the app database and take effect immediately, no redeploy needed.</p>
+    </article>
+
+    <article class="panel">
+        <div class="panel-header">
+            <div>
+                <p class="eyebrow">Security</p>
+                <h2>Good to know</h2>
+            </div>
+        </div>
+        <div class="info-card-list">
+            <article class="info-card">
+                <strong>Passwords stay private</strong>
+                <p>Only a salted hash is stored. Even the admin cannot read your password.</p>
+            </article>
+            <article class="info-card">
+                <strong>Failed logins lock the account</strong>
+                <p>Five wrong attempts from the same place trigger a temporary lockout that keeps growing.</p>
+            </article>
+        </div>
+    </article>
+</section>
+
+{% if is_admin %}
+<section class="panel">
+    <div class="panel-header">
+        <div>
+            <p class="eyebrow">Admin</p>
+            <h2>User accounts</h2>
+        </div>
+        <span class="panel-tag">{{ managed_users|length }} member{{ "s" if managed_users|length != 1 }}</span>
+    </div>
+    <div class="user-list">
+        {% for account in managed_users %}
+        <article class="user-row">
+            <div class="user-row-main">
+                <div class="avatar">{{ account.username[:1]|upper }}</div>
+                <div>
+                    <strong>{{ account.username }}{% if account.is_admin %} <span class="status-chip safe">admin</span>{% endif %}</strong>
+                    <p>Joined {{ account.created_at[:10] }}</p>
+                </div>
+            </div>
+            <div class="user-row-actions">
+                <form action="/admin/users/reset-password/{{ account.id }}" method="post" class="inline-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="password" name="new_password" placeholder="New password" required minlength="8" autocomplete="new-password">
+                    <input type="password" name="confirm_password" placeholder="Confirm" required minlength="8" autocomplete="new-password">
+                    <button type="submit" class="secondary-button small-button">Reset password</button>
+                </form>
+                {% if account.username != username %}
+                <form action="/admin/users/delete/{{ account.id }}" method="post" onsubmit="return confirm('Delete {{ account.username }} and all their data?');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button type="submit" class="danger-button small-button">Delete</button>
+                </form>
+                {% endif %}
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+
+    <div class="add-user-block">
+        <p class="eyebrow">Add a member</p>
+        <form action="/admin/users/add" method="post" class="settings-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <label>Username
+                <input type="text" name="username" required minlength="3">
+            </label>
+            <label>Password (minimum 8 characters)
+                <input type="password" name="password" required minlength="8" autocomplete="new-password">
+            </label>
+            <label>Confirm password
+                <input type="password" name="confirm_password" required minlength="8" autocomplete="new-password">
+            </label>
+            <div class="form-actions">
+                <button type="submit" class="primary-button">Add user</button>
+            </div>
+        </form>
+        <p class="support-copy">Each person logs in separately and sees only their own expenses and budgets. Resetting a password is how you unlock an account if its owner forgets theirs.</p>
+    </div>
+</section>
+{% endif %}
+{% endblock %}
